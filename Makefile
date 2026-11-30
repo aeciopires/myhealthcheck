@@ -5,19 +5,29 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
+## Version of the application and image tag (read from pyproject.toml)
 VERSION        ?= $(shell sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -n 1)
+## Docker image repository
 IMAGE_REPO     ?= aeciopires/myhealthcheck
+## Full image reference built, scanned and loaded into kind
 IMAGE          ?= $(IMAGE_REPO):$(VERSION)
+## Platforms of the multi-arch image (image-multiarch)
 PLATFORMS      ?= linux/amd64,linux/arm64
+## Directory of the Helm chart
 CHART_DIR      ?= charts/myhealthcheck
+## Name of the local kind cluster
 KIND_CLUSTER   ?= myhealthcheck
+## Namespace used by helm-template and kind-deploy
 NAMESPACE      ?= myhealthcheck
+## Extra arguments of run, run-once, down, logs and helm-template
 ARGS           ?=
 
 # Run the tools pinned in mise.toml even when mise is not activated in the shell.
+## mise binary used to run the pinned tools
 MISE           ?= $(shell command -v mise 2>/dev/null || echo $(HOME)/.local/bin/mise)
 RUN            := $(MISE) exec --
 UV             := $(RUN) uv
+## Docker Compose command (docker compose or docker-compose)
 COMPOSE        ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo "docker-compose")
 
 .PHONY: help check-deps install-deps sync format lint lint-python lint-shell lint-docker \
@@ -25,12 +35,28 @@ COMPOSE        ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker
 	openapi up down logs ps restart helm-lint helm-template helm-docs helm-package kind-up \
 	kind-deploy kind-down clean
 
+##@ General
+
+# Self-documented help. To show a new target in the help, add a comment
+# starting with "##" on the line of the target ("target: ## Description").
+# "##@ Name" starts a new section. Variables that can be overridden from the
+# command line are documented with a "## Description" line just above the
+# "VAR ?= value" line (a comment on the same line would add spaces to the
+# value). Plain explanations use a single "#".
 help: ## Show this help
 	@echo "myhealthcheck $(VERSION) - available targets:"
-	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+	@awk 'BEGIN { FS = ":.*## " } \
+		/^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5); next } \
+		/^[a-zA-Z0-9_.-]+:.*## / { printf "  \033[36m%-17s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+	@awk '/^## / { desc = substr($$0, 4); next } \
+		/^[A-Z_][A-Z0-9_]* *[?]=/ && desc != "" { n = split($$0, kv, / *[?]= */); def = (n > 1 && kv[2] != "") ? kv[2] : "empty"; \
+			if (def ~ /[$$][(](shell|if) /) def = "computed, see the Makefile"; \
+			if (!found++) printf "\n\033[1mVariables (override with make TARGET VAR=value)\033[0m\n"; \
+			printf "  \033[36m%-17s\033[0m %s (default: %s)\n", kv[1], desc, def } \
+		{ desc = "" }' $(MAKEFILE_LIST)
+	@printf "\nUsage: make \033[36mTARGET\033[0m [VAR=value]\n"
 
-# ----------------------------------------------------------------- dependencies
+##@ Dependencies
 check-deps: ## Check that all required software is installed
 	@bash scripts/check-deps.sh
 
@@ -40,7 +66,7 @@ install-deps: ## Install mise, the pinned tools and the Python venv (Docker is N
 sync: ## Create/update the Python virtualenv (.venv) from uv.lock
 	$(UV) sync --frozen
 
-# ------------------------------------------------------------------- quality
+##@ Quality
 format: ## Format Python code
 	$(UV) run ruff format src tests scripts
 	$(UV) run ruff check --fix src tests scripts
@@ -70,7 +96,7 @@ coverage: ## HTML coverage report in htmlcov/
 	$(UV) run pytest --cov --cov-report=html
 	@echo "open htmlcov/index.html"
 
-# ----------------------------------------------------------------------- run
+##@ Run locally
 run: ## Run the API + checks locally (ARGS="-t config/targets.yaml")
 	$(UV) run myhealthcheck $(ARGS)
 
@@ -85,7 +111,7 @@ openapi: ## Export the OpenAPI document to docs/openapi.json
 		from myhealthcheck.config import Settings; \
 		print(json.dumps(create_app(Settings()).openapi(), indent=2))" > docs/openapi.json
 
-# ---------------------------------------------------------------- container
+##@ Container image
 image: ## Build the Docker image for the local platform
 	docker build --build-arg VERSION=$(VERSION) -t $(IMAGE) -t $(IMAGE_REPO):latest .
 
@@ -98,7 +124,7 @@ image-multiarch: ## Build and push a multi-arch image (requires docker login)
 scan: image ## Scan the image for vulnerabilities with Trivy
 	$(RUN) trivy image --severity HIGH,CRITICAL --ignore-unfixed $(IMAGE)
 
-# ------------------------------------------------------------ docker compose
+##@ Docker Compose stack
 up: ## Start app + Grafana/Loki/Tempo/Prometheus/Jaeger/Alloy
 	$(COMPOSE) up --build -d
 	@echo ""
@@ -118,7 +144,7 @@ ps: ## Show the stack containers
 
 restart: down up ## Recreate the stack
 
-# --------------------------------------------------------------------- helm
+##@ Helm chart
 helm-lint: ## Lint and render the Helm chart (Helm 4)
 	$(RUN) helm lint $(CHART_DIR) --strict
 	$(RUN) helm template ci $(CHART_DIR) >/dev/null
@@ -136,7 +162,7 @@ helm-docs: ## Regenerate charts/myhealthcheck/README.md
 helm-package: ## Package the chart into dist/
 	$(RUN) helm package $(CHART_DIR) -d dist
 
-# --------------------------------------------------------------------- kind
+##@ kind cluster
 kind-up: ## Create a local kind cluster
 	$(RUN) kind get clusters | grep -qx $(KIND_CLUSTER) || \
 		$(RUN) kind create cluster --name $(KIND_CLUSTER) --wait 120s
@@ -150,7 +176,7 @@ kind-deploy: image kind-up ## Build, load the image into kind and install the ch
 kind-down: ## Delete the local kind cluster
 	$(RUN) kind delete cluster --name $(KIND_CLUSTER)
 
-# -------------------------------------------------------------------- misc
+##@ Misc
 clean: ## Remove caches and build artifacts
 	rm -rf .pytest_cache .mypy_cache .ruff_cache htmlcov coverage.xml .coverage dist build
 	find src tests scripts -type d -name __pycache__ -prune -exec rm -rf {} +

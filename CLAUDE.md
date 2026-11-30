@@ -73,3 +73,5 @@ Never use a system `helm` 3 - the chart fails on Helm < 4 on purpose.
 3. Update docs: `docs/*.md`, `README.md`, `config/env.example`, chart `values.yaml` (+ `make helm-docs`),
    `CHANGELOG.md`. Regenerate `docs/openapi.json` (`make openapi`) when the API changes.
 4. Versions: see the table in `docs/development.md#updating-versions`.
+
+**Makefile help:** `make help` (the default goal) of the Makefile is self-documented: it lists the targets by section and the overridable variables, read from the `## Description` comments. Put `## Description` on the line of a new target (`##@ Name` starts a section) and on the line above a new overridable `VAR ?= value` (on the same line the comment adds spaces to the value); plain explanations use a single `#`.
