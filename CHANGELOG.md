@@ -2,6 +2,7 @@
 <!-- TOC -->
 
 - [changelog](#changelog)
+- [Unreleased](#unreleased)
 - [3.0.0](#300)
 - [2.1.1](#211)
 - [2.1.0](#210)
@@ -11,6 +12,19 @@
 
 
 <!-- TOC -->
+
+# Unreleased
+
+Dependencies and tools (the application version stays 3.0.0). Chart 1.0.1.
+
+- Python 3.15.2 -> 3.15.3 (`mise.toml` and the `python:3.15.3-slim-trixie` images of the `Dockerfile`), uv 0.13.8 -> 0.13.13.
+- Minimum versions in `pyproject.toml` and `uv.lock` updated: fastapi 0.166.0, uvicorn 0.56.0, httpx 0.29.0, pydantic 2.14.4,
+  pydantic-settings 2.16.4, kubernetes 37.0.3, pyyaml 6.0.4, OpenTelemetry 1.46.1 / instrumentations 0.67b1, ruff 0.17.6.
+- `opentelemetry-instrumentation-httpx` 0.67b1 inherits the untyped `BaseInstrumentor.__new__`, so the two calls to
+  `HTTPXClientInstrumentor()` in `telemetry.py` have `# type: ignore[no-untyped-call]` (mypy `--strict`).
+- Chart 1.0.1: the `helm test` pod uses `busybox:1.38`.
+- Compose stack: Grafana 13.4.0, Loki 3.7.11, Tempo 3.1.2 and Alloy v1.22.1.
+- Tools in `mise.toml`: Helm 4.3.3, kubectl 1.37.4, helm-docs 1.15.1, hadolint 2.16.1, shellcheck 0.12.0 and trivy 0.77.0.
 
 # 3.0.0
 

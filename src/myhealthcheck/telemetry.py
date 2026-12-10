@@ -48,7 +48,8 @@ def setup_tracing(
     provider.add_span_processor(BatchSpanProcessor(exporter))
     trace.set_tracer_provider(provider)
 
-    HTTPXClientInstrumentor().instrument(tracer_provider=provider)
+    # BaseInstrumentor.__new__ is untyped since opentelemetry-instrumentation-httpx 0.67b1.
+    HTTPXClientInstrumentor().instrument(tracer_provider=provider)  # type: ignore[no-untyped-call]
     if app is not None:
         from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
@@ -64,5 +65,5 @@ def shutdown_tracing(provider: TracerProvider | None) -> None:
         return
     from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 
-    HTTPXClientInstrumentor().uninstrument()
+    HTTPXClientInstrumentor().uninstrument()  # type: ignore[no-untyped-call]
     provider.shutdown()

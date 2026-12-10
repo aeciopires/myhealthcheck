@@ -5,7 +5,7 @@ description: >-
   with Kubernetes service discovery, Prometheus metrics, JSON logs and OpenTelemetry traces.
 type: application
 # Chart version (SemVer). Bump on every change of the chart.
-version: 1.0.0
+version: 1.0.1
 # Version of the application (Docker image tag used by default).
 appVersion: "3.0.0"
 kubeVersion: ">=1.30.0-0"

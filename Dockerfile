@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1.7
 # ---------------------------------------------------------------- build stage
-FROM python:3.15.2-slim-trixie AS build
+FROM python:3.15.3-slim-trixie AS build
 
-COPY --from=ghcr.io/astral-sh/uv:0.13.8 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -20,7 +20,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-editable
 
 # -------------------------------------------------------------- runtime stage
-FROM python:3.15.2-slim-trixie
+FROM python:3.15.3-slim-trixie
 
 ARG VERSION=3.0.0
 LABEL org.opencontainers.image.title="myhealthcheck" \

@@ -32,15 +32,15 @@ The Docker image is built for `linux/amd64` and `linux/arm64`.
 | git, curl, make, bash | any | apt / Xcode CLT | basic tooling |
 | [mise](https://mise.jdx.dev) | latest | `make install-deps` | installs the tools below |
 | Python | 3.15.2 | mise | application |
-| uv | 0.13.8 | mise | Python dependencies (`uv.lock`) |
+| uv | 0.13.13 | mise | Python dependencies (`uv.lock`) |
 | Helm | **4.3.2** (Helm 3 not supported) | mise | chart |
-| kubectl | 1.37.2 | mise | Kubernetes |
+| kubectl | 1.37.4 | mise | Kubernetes |
 | kind | 0.33.0 | mise | local cluster |
-| helm-docs | 1.14.2 | mise | chart README |
-| hadolint | 2.15.1 | mise | Dockerfile lint |
-| shellcheck | 0.11.0 | mise | shell lint |
+| helm-docs | 1.15.1 | mise | chart README |
+| hadolint | 2.16.1 | mise | Dockerfile lint |
+| shellcheck | 0.12.0 | mise | shell lint |
 | yamllint | 1.38.0 | mise | YAML lint |
-| trivy | 0.76.2 | mise | image vulnerability scan |
+| trivy | 0.77.0 | mise | image vulnerability scan |
 
 Versions are pinned in [mise.toml](mise.toml) and Python libraries in [uv.lock](uv.lock).
 
