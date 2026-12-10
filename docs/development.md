@@ -96,7 +96,7 @@ schema in `api/schemas.py`; test in `tests/test_api.py`; update `docs/api.md` an
 | Python libraries | `pyproject.toml`, then `uv lock --upgrade` |
 | Base image and uv image | `Dockerfile` |
 | Observability images | `docker-compose.yml`, table in `docs/observability.md` |
-| App version | `pyproject.toml`, `Dockerfile` `ARG VERSION`, `docker-compose.yml`, chart `appVersion` |
+| App version | `VERSION` (single source of truth): `make set-version NEW_VERSION=X.Y.Z` |
 | Chart version | `charts/myhealthcheck/Chart.yaml` `version` |
 
 Find the latest versions with `mise ls-remote <tool>` and `uv lock --upgrade --dry-run`.
@@ -104,8 +104,24 @@ After updating: `make lint test up` and check the dashboard queries still return
 
 ## Releasing
 
-1. Update versions (table above) and `CHANGELOG.md`.
-2. `make lint test helm-docs openapi`.
+> **Analogy – the price tag of a shop.** The price is written once, in the system of the shop. The shelf label, the receipt and the website read it from there. Nobody writes the price by hand in each place, so they never disagree.
+
+The app version lives in a single file: [VERSION](../VERSION), in the repository root (plain `X.Y.Z`, without the `v` prefix). Everything else reads it:
+
+```mermaid
+flowchart TD
+    V["VERSION<br/>(X.Y.Z)"] --> P["pyproject.toml (dynamic version, hatchling)<br/>→ myhealthcheck.__version__"]
+    V --> M["Makefile<br/>image tag, --build-arg VERSION"]
+    M --> C["docker-compose.yml<br/>MYHEALTHCHECK_VERSION"]
+    V -- "make set-version" --> H["Chart.yaml → appVersion<br/>(values.yaml image.tag stays empty)"]
+    V -- "make set-version" --> O["sonar-project.properties<br/>docs/openapi.json"]
+    V -. "make check-version" .-> CK{"everything<br/>matches?"}
+```
+
+`make check-version` (also run by `make helm-lint`, part of `make lint`, and by `make helm-test`) fails when the chart `appVersion`, the empty `image.tag`, the `CHANGELOG.md` section, `sonar-project.properties` or `docs/openapi.json` disagree with `VERSION`. Running `docker compose` directly (without the Makefile) builds the image tagged `dev`.
+
+1. `make set-version NEW_VERSION=X.Y.Z` and add the `# X.Y.Z` section to `CHANGELOG.md`; bump the chart `version` if the chart changed.
+2. `make sync lint test helm-test helm-docs openapi`.
 3. `make image-multiarch` (after `docker login`) and `make scan`.
 4. `make helm-package` and publish the chart.
 5. Tag the commit: `git tag v<version>`.

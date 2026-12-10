@@ -913,7 +913,6 @@ wheels = [
 
 [[package]]
 name = "myhealthcheck"
-version = "3.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },

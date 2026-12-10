@@ -26,6 +26,15 @@ Dependencies and tools (the application version stays 3.0.0). Chart 1.0.1.
 - Compose stack: Grafana 13.4.0, Loki 3.7.11, Tempo 3.1.2 and Alloy v1.22.1.
 - Tools in `mise.toml`: Helm 4.3.3, kubectl 1.37.4, helm-docs 1.15.1, hadolint 2.16.1, shellcheck 0.12.0 and trivy 0.77.0.
 
+Release process (no new image: the application itself did not change):
+
+- The app version now lives only in the `VERSION` file. `pyproject.toml` reads it through hatchling (`dynamic = ["version"]`,
+  `[tool.hatch.version]`), so `uv.lock` no longer stores the project version. The Makefile exports `MYHEALTHCHECK_VERSION`
+  for `docker-compose.yml` (no more `3.0.0` hardcoded there) and the default of `ARG VERSION` in the `Dockerfile` is now `dev`.
+- New `scripts/version.sh` and the targets `make version`, `make set-version NEW_VERSION=X.Y.Z`, `make check-version` and
+  `make helm-test`. `make lint` (through `helm-lint`) fails if the chart `appVersion`, the empty `image.tag`, this changelog,
+  `sonar-project.properties` or `docs/openapi.json` disagree with `VERSION`.
+
 # 3.0.0
 
 Complete refactoring. Chart 1.0.0. **Breaking changes** - see docs/configuration.md#migrating-from-2x.

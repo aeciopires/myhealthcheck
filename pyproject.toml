@@ -1,6 +1,7 @@
 [project]
 name = "myhealthcheck"
-version = "3.0.0"
+# The version comes from the VERSION file (single source of truth), see [tool.hatch.version]
+dynamic = ["version"]
 description = "Health check system that monitors the availability of other applications, with static targets and Kubernetes service discovery."
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -50,6 +51,11 @@ dev = [
 [build-system]
 requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
+
+# Reads the version from the VERSION file in the repository root (plain X.Y.Z)
+[tool.hatch.version]
+path = "VERSION"
+pattern = "(?P<version>\\d+\\.\\d+\\.\\d+)"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/myhealthcheck"]

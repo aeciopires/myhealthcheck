@@ -12,7 +12,8 @@ ENV UV_COMPILE_BYTECODE=1 \
 WORKDIR /src
 
 # Dependencies first (better layer caching), then the project itself.
-COPY pyproject.toml uv.lock README.md LICENSE ./
+# VERSION is read by hatchling (dynamic version of pyproject.toml).
+COPY pyproject.toml uv.lock README.md LICENSE VERSION ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-install-project
 COPY src ./src
@@ -22,7 +23,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # -------------------------------------------------------------- runtime stage
 FROM python:3.15.3-slim-trixie
 
-ARG VERSION=3.0.0
+# Passed by the Makefile and by docker-compose.yml (VERSION file in the repository root)
+ARG VERSION=dev
 LABEL org.opencontainers.image.title="myhealthcheck" \
       org.opencontainers.image.description="Health check system with Kubernetes discovery" \
       org.opencontainers.image.version="${VERSION}" \

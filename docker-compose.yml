@@ -29,8 +29,10 @@ services:
     build:
       context: .
       args:
-        VERSION: "3.0.0"
-    image: aeciopires/myhealthcheck:3.0.0
+        # The Makefile exports MYHEALTHCHECK_VERSION from the VERSION file.
+        # Running "docker compose" directly builds the image tagged "dev".
+        VERSION: "${MYHEALTHCHECK_VERSION:-dev}"
+    image: aeciopires/myhealthcheck:${MYHEALTHCHECK_VERSION:-dev}
     environment:
       LOG_LEVEL: INFO
       CHECK_INTERVAL: "60"
