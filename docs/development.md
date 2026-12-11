@@ -124,7 +124,12 @@ flowchart TD
 2. `make sync lint test helm-test helm-docs openapi`.
 3. `make image-multiarch` (after `docker login`) and `make scan`.
 4. `make helm-package` and publish the chart.
-5. Tag the commit: `git tag v<version>`.
+5. Tag the commit with the version, **without** the `v` prefix (same text as `VERSION`, e.g. `3.0.0`), and create the GitHub release with the same name:
+
+   ```bash
+   git tag "$(cat VERSION)" && git push origin "$(cat VERSION)"
+   gh release create "$(cat VERSION)" --title "$(cat VERSION)" --notes-file <notes>
+   ```
 
 ## Code analysis with SonarQube
 

@@ -79,5 +79,6 @@ Never use a system `helm` 3 - the chart fails on Helm < 4 on purpose.
    Dockerfile gets `--build-arg VERSION` (default `dev`) and `scripts/version.sh set` writes the chart
    `appVersion`, `sonar-project.properties` and `docs/openapi.json`. Never hardcode the version elsewhere;
    `make check-version` (run by `make helm-lint`/`make lint` and `make helm-test`) must pass.
+   Git tags and GitHub releases are the plain version, without `v` (e.g. `3.0.0`).
 
 **Makefile help:** `make help` (the default goal) of the Makefile is self-documented: it lists the targets by section and the overridable variables, read from the `## Description` comments. Put `## Description` on the line of a new target (`##@ Name` starts a section) and on the line above a new overridable `VAR ?= value` (on the same line the comment adds spaces to the value); plain explanations use a single `#`.

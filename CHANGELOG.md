@@ -34,6 +34,8 @@ Release process (no new image: the application itself did not change):
 - New `scripts/version.sh` and the targets `make version`, `make set-version NEW_VERSION=X.Y.Z`, `make check-version` and
   `make helm-test`. `make lint` (through `helm-lint`) fails if the chart `appVersion`, the empty `image.tag`, this changelog,
   `sonar-project.properties` or `docs/openapi.json` disagree with `VERSION`.
+- Git tags and GitHub releases use the plain version, without the `v` prefix (e.g. `3.0.0`), like `VERSION`
+  (docs/development.md#releasing).
 
 # 3.0.0
 
