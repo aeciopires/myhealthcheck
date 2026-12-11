@@ -1,6 +1,7 @@
 [project]
 name = "myhealthcheck"
-version = "3.0.0"
+# The version comes from the VERSION file (single source of truth), see [tool.hatch.version]
+dynamic = ["version"]
 description = "Health check system that monitors the availability of other applications, with static targets and Kubernetes service discovery."
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -16,19 +17,19 @@ classifiers = [
   "Topic :: System :: Monitoring",
 ]
 dependencies = [
-  "fastapi>=0.163.1",
-  "uvicorn>=0.54.0",
-  "httpx>=0.28.1",
-  "pydantic>=2.14.3",
-  "pydantic-settings>=2.16.3",
-  "kubernetes>=37.0.2",
+  "fastapi>=0.166.0",
+  "uvicorn>=0.56.0",
+  "httpx>=0.29.0",
+  "pydantic>=2.14.4",
+  "pydantic-settings>=2.16.4",
+  "kubernetes>=37.0.3",
   "prometheus-client>=0.26.0",
-  "pyyaml>=6.0.3",
-  "opentelemetry-api>=1.45.2",
-  "opentelemetry-sdk>=1.45.2",
-  "opentelemetry-exporter-otlp-proto-http>=1.45.2",
-  "opentelemetry-instrumentation-fastapi>=0.66b2",
-  "opentelemetry-instrumentation-httpx>=0.66b2",
+  "pyyaml>=6.0.4",
+  "opentelemetry-api>=1.46.1",
+  "opentelemetry-sdk>=1.46.1",
+  "opentelemetry-exporter-otlp-proto-http>=1.46.1",
+  "opentelemetry-instrumentation-fastapi>=0.67b1",
+  "opentelemetry-instrumentation-httpx>=0.67b1",
 ]
 
 [project.scripts]
@@ -42,14 +43,19 @@ dev = [
   "pytest>=9.2.0",
   "pytest-asyncio>=1.5.0",
   "pytest-cov>=7.1.0",
-  "ruff>=0.17.5",
+  "ruff>=0.17.6",
   "mypy>=2.4.1",
-  "types-PyYAML>=6.0.12",
+  "types-PyYAML>=6.0.12.20261206",
 ]
 
 [build-system]
 requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
+
+# Reads the version from the VERSION file in the repository root (plain X.Y.Z)
+[tool.hatch.version]
+path = "VERSION"
+pattern = "(?P<version>\\d+\\.\\d+\\.\\d+)"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/myhealthcheck"]

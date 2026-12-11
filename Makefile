@@ -5,8 +5,14 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-## Version of the application and image tag (read from pyproject.toml)
-VERSION        ?= $(shell sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -n 1)
+# Single source of truth: the VERSION file ("make set-version NEW_VERSION=X.Y.Z" changes it).
+## Version of the application and image tag (read from the VERSION file)
+VERSION        ?= $(shell scripts/version.sh get)
+ifeq ($(strip $(VERSION)),)
+$(error Invalid or missing VERSION file. See scripts/version.sh)
+endif
+# Read by docker-compose.yml (image tag and build arg)
+export MYHEALTHCHECK_VERSION := $(VERSION)
 ## Docker image repository
 IMAGE_REPO     ?= aeciopires/myhealthcheck
 ## Full image reference built, scanned and loaded into kind
@@ -30,7 +36,7 @@ UV             := $(RUN) uv
 ## Docker Compose command (docker compose or docker-compose)
 COMPOSE        ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo "docker-compose")
 
-.PHONY: help check-deps install-deps sync format lint lint-python lint-shell lint-docker \
+.PHONY: help check-deps install-deps version set-version check-version helm-test sync format lint lint-python lint-shell lint-docker \
 	lint-yaml typecheck test coverage run run-once dashboard image image-multiarch scan \
 	openapi up down logs ps restart helm-lint helm-template helm-docs helm-package kind-up \
 	kind-deploy kind-down clean
@@ -65,6 +71,21 @@ install-deps: ## Install mise, the pinned tools and the Python venv (Docker is N
 
 sync: ## Create/update the Python virtualenv (.venv) from uv.lock
 	$(UV) sync --frozen
+
+##@ Version (single source of truth: the VERSION file)
+
+version: ## Print the app version (VERSION file)
+	@echo $(VERSION)
+
+## New app version for set-version (X.Y.Z, without the "v" prefix)
+NEW_VERSION ?=
+
+set-version: ## Write NEW_VERSION in VERSION, the chart appVersion, sonar and docs/openapi.json
+	@test -n "$(NEW_VERSION)" || { echo "[ERROR] Usage: make set-version NEW_VERSION=X.Y.Z"; exit 1; }
+	@scripts/version.sh set $(NEW_VERSION)
+
+check-version: ## Check that the chart, CHANGELOG, sonar and docs/openapi.json match the VERSION file
+	@scripts/version.sh check
 
 ##@ Quality
 format: ## Format Python code
@@ -145,13 +166,21 @@ ps: ## Show the stack containers
 restart: down up ## Recreate the stack
 
 ##@ Helm chart
-helm-lint: ## Lint and render the Helm chart (Helm 4)
+helm-lint: check-version ## Check the version, then lint and render the Helm chart (Helm 4)
 	$(RUN) helm lint $(CHART_DIR) --strict
 	$(RUN) helm template ci $(CHART_DIR) >/dev/null
 	$(RUN) helm template ci $(CHART_DIR) --set rbac.clusterWide=false \
 		--set 'config.discovery.namespaces={default}' --set persistence.enabled=true \
 		--set serviceMonitor.enabled=true --set prometheusRule.enabled=true \
 		--set grafanaDashboard.enabled=true --set ingress.enabled=true >/dev/null
+
+# The rendered image must be "<IMAGE_REPO>:<VERSION>" (image.tag defaults to appVersion).
+helm-test: check-version ## Render the chart and check that the image tag is the VERSION file's version
+	@image="$$($(RUN) helm template myhealthcheck $(CHART_DIR) | awk '$$1 == "image:" { gsub(/"/, "", $$2); print $$2; exit }')"; \
+	if [ "$$image" != "$(IMAGE_REPO):$(VERSION)" ]; then \
+	  echo "[ERROR] rendered image is '$$image', expected '$(IMAGE_REPO):$(VERSION)'"; exit 1; \
+	fi; \
+	echo "[OK] rendered image: $$image"
 
 helm-template: ## Render the chart to stdout (ARGS="--set ...")
 	$(RUN) helm template myhealthcheck $(CHART_DIR) -n $(NAMESPACE) $(ARGS)

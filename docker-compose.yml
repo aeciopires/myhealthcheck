@@ -29,8 +29,10 @@ services:
     build:
       context: .
       args:
-        VERSION: "3.0.0"
-    image: aeciopires/myhealthcheck:3.0.0
+        # The Makefile exports MYHEALTHCHECK_VERSION from the VERSION file.
+        # Running "docker compose" directly builds the image tagged "dev".
+        VERSION: "${MYHEALTHCHECK_VERSION:-dev}"
+    image: aeciopires/myhealthcheck:${MYHEALTHCHECK_VERSION:-dev}
     environment:
       LOG_LEVEL: INFO
       CHECK_INTERVAL: "60"
@@ -61,7 +63,7 @@ services:
   alloy:
     <<: *restart
     container_name: alloy
-    image: grafana/alloy:v1.22.0
+    image: grafana/alloy:v1.22.1
     command:
       - run
       - --server.http.listen-addr=0.0.0.0:12345
@@ -79,7 +81,7 @@ services:
   loki:
     <<: *restart
     container_name: loki
-    image: grafana/loki:3.7.10
+    image: grafana/loki:3.7.11
     command: ["-config.file=/etc/loki/loki.yaml"]
     volumes:
       - ./observability/loki/loki.yaml:/etc/loki/loki.yaml:ro
@@ -90,7 +92,7 @@ services:
   tempo:
     <<: *restart
     container_name: tempo
-    image: grafana/tempo:3.1.1
+    image: grafana/tempo:3.1.2
     user: "10001"
     command: ["-config.file=/etc/tempo.yaml"]
     volumes:
@@ -126,7 +128,7 @@ services:
   grafana:
     <<: *restart
     container_name: grafana
-    image: grafana/grafana:13.3.1
+    image: grafana/grafana:13.4.0
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Admin

@@ -18,6 +18,7 @@ make format lint test      # ruff, mypy --strict, shellcheck, hadolint, yamllint
 make up / make down        # compose stack (app + Grafana, Loki, Tempo, Prometheus, Jaeger, Alloy)
 make kind-deploy           # kind cluster + chart
 make helm-docs dashboard openapi   # regenerate generated files
+make version / make set-version NEW_VERSION=X.Y.Z / make check-version / make helm-test
 ```
 
 Tools are pinned in `mise.toml`; run them with `mise exec -- <tool>` (Makefile does this).
@@ -31,7 +32,7 @@ Never use a system `helm` 3 - the chart fails on Helm < 4 on purpose.
 * `tests/` - pytest; fakes in `tests/conftest.py` (`routes_transport`, `FakeCoreV1Api`, `k8s_service`).
 * `charts/myhealthcheck/` - Helm 4 chart; `dashboards/myhealthcheck.json` is shared with compose.
 * `observability/` - configs of the compose observability stack.
-* `scripts/` - `check-deps.sh`, `install-deps.sh`, `lib.sh` (bash 3.2 compatible), `gen_dashboard.py`.
+* `scripts/` - `check-deps.sh`, `install-deps.sh`, `lib.sh`, `version.sh` (bash 3.2 compatible), `gen_dashboard.py`.
 * `docs/` - user/maintainer docs (English, with mermaid diagrams and analogies).
 
 ## Invariants and gotchas
@@ -72,6 +73,12 @@ Never use a system `helm` 3 - the chart fails on Helm < 4 on purpose.
 2. `make format lint test`.
 3. Update docs: `docs/*.md`, `README.md`, `config/env.example`, chart `values.yaml` (+ `make helm-docs`),
    `CHANGELOG.md`. Regenerate `docs/openapi.json` (`make openapi`) when the API changes.
-4. Versions: see the table in `docs/development.md#updating-versions`.
+4. Versions: see the table in `docs/development.md#updating-versions`. The app version lives only in the
+   `VERSION` file: `pyproject.toml` declares `dynamic = ["version"]` (hatchling reads `VERSION`, so
+   `__version__` follows it), the Makefile exports `MYHEALTHCHECK_VERSION` for `docker-compose.yml`, the
+   Dockerfile gets `--build-arg VERSION` (default `dev`) and `scripts/version.sh set` writes the chart
+   `appVersion`, `sonar-project.properties` and `docs/openapi.json`. Never hardcode the version elsewhere;
+   `make check-version` (run by `make helm-lint`/`make lint` and `make helm-test`) must pass.
+   Git tags and GitHub releases are the plain version, without `v` (e.g. `3.0.0`).
 
 **Makefile help:** `make help` (the default goal) of the Makefile is self-documented: it lists the targets by section and the overridable variables, read from the `## Description` comments. Put `## Description` on the line of a new target (`##@ Name` starts a section) and on the line above a new overridable `VAR ?= value` (on the same line the comment adds spaces to the value); plain explanations use a single `#`.

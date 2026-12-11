@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1.7
 # ---------------------------------------------------------------- build stage
-FROM python:3.15.2-slim-trixie AS build
+FROM python:3.15.3-slim-trixie AS build
 
-COPY --from=ghcr.io/astral-sh/uv:0.13.8 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -12,7 +12,8 @@ ENV UV_COMPILE_BYTECODE=1 \
 WORKDIR /src
 
 # Dependencies first (better layer caching), then the project itself.
-COPY pyproject.toml uv.lock README.md LICENSE ./
+# VERSION is read by hatchling (dynamic version of pyproject.toml).
+COPY pyproject.toml uv.lock README.md LICENSE VERSION ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-install-project
 COPY src ./src
@@ -20,9 +21,10 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-editable
 
 # -------------------------------------------------------------- runtime stage
-FROM python:3.15.2-slim-trixie
+FROM python:3.15.3-slim-trixie
 
-ARG VERSION=3.0.0
+# Passed by the Makefile and by docker-compose.yml (VERSION file in the repository root)
+ARG VERSION=dev
 LABEL org.opencontainers.image.title="myhealthcheck" \
       org.opencontainers.image.description="Health check system with Kubernetes discovery" \
       org.opencontainers.image.version="${VERSION}" \
